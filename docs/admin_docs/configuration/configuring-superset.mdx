@@ -149,10 +149,18 @@ database engine on a separate host or container.
 
 Superset supports the following database engines/versions:
 
-| Database Engine                           | Supported Versions                       |
-| ----------------------------------------- | ---------------------------------------- |
-| [PostgreSQL](https://www.postgresql.org/) | 10.X, 11.X, 12.X, 13.X, 14.X, 15.X, 16.X |
-| [MySQL](https://www.mysql.com/)           | 5.7, 8.X                                 |
+| Database Engine                           | Supported Versions                              |
+| ----------------------------------------- | ----------------------------------------------- |
+| [PostgreSQL](https://www.postgresql.org/) | 13.X, 14.X, 15.X, 16.X, 17.X                    |
+| [MySQL](https://www.mysql.com/)           | 5.7, 8.X                                        |
+
+:::note
+Superset's Docker images ship with PostgreSQL 17 as the metadata database. We
+recommend running a PostgreSQL version that is still under active community
+support; see the [PostgreSQL versioning policy](https://www.postgresql.org/support/versioning/)
+for the current list of supported releases. Older, end-of-life versions may
+still work but are no longer tested.
+:::
 
 Use the following database drivers and connection strings:
 
