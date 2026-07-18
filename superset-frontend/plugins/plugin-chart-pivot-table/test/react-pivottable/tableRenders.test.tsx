@@ -162,6 +162,36 @@ test('TableRenderer renders grand total when both totals are enabled', () => {
   expect(grandTotalCells[0]).toHaveTextContent('4');
 });
 
+test('TableRenderer renders row subtotal label with the aggregator name in brackets', () => {
+  const props = buildDefaultProps({
+    rows: ['color', 'shape'],
+    cols: [],
+    tableOptions: { rowSubTotals: true, rowTotals: true, colTotals: true },
+  });
+  renderWithTheme(<TableRenderer {...props} />);
+
+  // Subtotal rows should be labelled "Subvalue (<aggregator>)" rather than the
+  // bare "Subtotal", matching the "Total (<aggregator>)" grand-total style.
+  const subtotalLabels = document.querySelectorAll('.pvtSubtotalLabel');
+  expect(subtotalLabels.length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Subvalue (Count)').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+});
+
+test('TableRenderer renders column subtotal label with the aggregator name in brackets', () => {
+  const props = buildDefaultProps({
+    rows: [],
+    cols: ['color', 'shape'],
+    tableOptions: { colSubTotals: true, rowTotals: true, colTotals: true },
+  });
+  renderWithTheme(<TableRenderer {...props} />);
+
+  const subtotalLabels = document.querySelectorAll('.pvtSubtotalLabel');
+  expect(subtotalLabels.length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Subvalue (Count)').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+});
+
 test('TableRenderer handles empty data gracefully', () => {
   const props = buildDefaultProps({ data: [] });
   renderWithTheme(<TableRenderer {...props} />);
