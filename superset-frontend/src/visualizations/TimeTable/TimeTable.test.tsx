@@ -17,6 +17,7 @@
  * under the License.
  */
 import { render, screen, within } from '@superset-ui/core/spec';
+import userEvent from '@testing-library/user-event';
 import TimeTable from './TimeTable';
 
 const mockData = {
@@ -196,4 +197,80 @@ test('should not render empty table due to missing column id property', () => {
   expect(screen.getAllByRole('columnheader')).toHaveLength(2);
   expect(dataRows).toHaveLength(1);
   expect(dataCells).toHaveLength(2);
+});
+
+// Data shaped so that each column produces a distinct row ordering. This lets
+// us assert that sorting follows the clicked column instead of always using
+// the first (dimension) column.
+const sortableData = {
+  '2003-01-01 00:00:00': { Banana: 1, Apple: 60, Cherry: 10 },
+  '2004-01-01 00:00:00': { Banana: 100, Apple: 60, Cherry: 80 },
+};
+
+// recent (latest) value: Banana=100, Apple=60, Cherry=80 => asc [Apple, Cherry, Banana]
+// average value:         Banana=50.5, Apple=60, Cherry=45 => asc [Cherry, Banana, Apple]
+const sortableRows = [
+  { label: 'Banana' },
+  { label: 'Apple' },
+  { label: 'Cherry' },
+];
+
+const sortableColumnConfigs = [
+  {
+    bounds: [null, null],
+    colType: 'time',
+    comparisonType: '',
+    d3format: '',
+    key: 'col_recent',
+    label: 'Recent',
+    timeLag: 0,
+  },
+  {
+    bounds: [null, null],
+    colType: 'avg',
+    comparisonType: '',
+    d3format: '',
+    key: 'col_avg',
+    label: 'Average',
+    timeLag: 0,
+  },
+];
+
+const sortableProps = {
+  className: '',
+  height: 400,
+  data: sortableData,
+  columnConfigs: sortableColumnConfigs,
+  rows: sortableRows,
+  rowType: 'column' as const,
+  url: '',
+};
+
+const getDimensionOrder = () =>
+  screen
+    .getAllByTestId('table-row')
+    .map(row =>
+      within(row).getAllByTestId('table-row-cell')[0].textContent?.trim(),
+    );
+
+const getHeader = (label: string) =>
+  screen
+    .getAllByTestId('sort-header')
+    .find(header => header.textContent?.includes(label)) as HTMLElement;
+
+test('should sort by the clicked time series column, not the first column', async () => {
+  render(<TimeTable {...sortableProps} />);
+
+  await userEvent.click(getHeader('Recent'));
+  expect(getDimensionOrder()).toEqual(['Apple', 'Cherry', 'Banana']);
+
+  await userEvent.click(getHeader('Average'));
+  expect(getDimensionOrder()).toEqual(['Cherry', 'Banana', 'Apple']);
+});
+
+test('should sort the dimension column alphabetically', async () => {
+  render(<TimeTable {...sortableProps} />);
+
+  await userEvent.click(getHeader('Metric'));
+  expect(getDimensionOrder()).toEqual(['Apple', 'Banana', 'Cherry']);
 });

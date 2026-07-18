@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { sortNumberWithMixedTypes } from './sortUtils';
+import { sortNumberWithMixedTypes, sortByLabel } from './sortUtils';
 import type { ColumnConfig } from '../../types';
 
 // eslint-disable-next-line no-restricted-globals -- TODO: Migrate from describe blocks
@@ -113,6 +113,41 @@ describe('sortNumberWithMixedTypes', () => {
     expect(result).toBeLessThan(0);
   });
 
+  test('should not fall back to the first column when comparing another column', () => {
+    // Two rows whose only difference is in `otherColumn`. Sorting by
+    // `otherColumn` must reflect that column's values rather than always
+    // deferring to the first column.
+    const makeRow = (firstValue: number, otherValue: number) => ({
+      values: {
+        firstColumn: {
+          props: {
+            valueField: 'metric',
+            column: { key: 'firstColumn', colType: 'time', bounds: undefined },
+            reversedEntries: [{ metric: firstValue }],
+          },
+        },
+        otherColumn: {
+          props: {
+            valueField: 'metric',
+            column: { key: 'otherColumn', colType: 'time', bounds: undefined },
+            reversedEntries: [{ metric: otherValue }],
+          },
+        },
+      },
+    });
+
+    const rowA = makeRow(1, 20);
+    const rowB = makeRow(2, 10);
+
+    expect(sortByLabel).toBeDefined();
+    // rowA.otherColumn (20) > rowB.otherColumn (10)
+    expect(sortNumberWithMixedTypes(rowA, rowB, 'otherColumn')).toBeGreaterThan(
+      0,
+    );
+    // rowA.firstColumn (1) < rowB.firstColumn (2)
+    expect(sortNumberWithMixedTypes(rowA, rowB, 'firstColumn')).toBeLessThan(0);
+  });
+
   test('should sort ValueCell-like props numerically', () => {
     const createValueCellRow = (metricValue: number | null) => ({
       values: {
@@ -136,5 +171,58 @@ describe('sortNumberWithMixedTypes', () => {
     const result = sortNumberWithMixedTypes(smaller, larger, 'testColumn');
 
     expect(result).toBeLessThan(0);
+  });
+});
+
+// eslint-disable-next-line no-restricted-globals -- TODO: Migrate from describe blocks
+describe('sortByLabel', () => {
+  const createLabelRow = (label: string) => ({
+    values: {
+      metric: {
+        props: {
+          row: { label },
+          rowType: 'column',
+        },
+      },
+    },
+  });
+
+  test('should sort labels alphabetically (ascending)', () => {
+    const apple = createLabelRow('Apple');
+    const banana = createLabelRow('Banana');
+
+    expect(sortByLabel(apple, banana, 'metric')).toBeLessThan(0);
+    expect(sortByLabel(banana, apple, 'metric')).toBeGreaterThan(0);
+    expect(sortByLabel(apple, apple, 'metric')).toBe(0);
+  });
+
+  test('should be case-insensitive', () => {
+    const lower = createLabelRow('apple');
+    const upper = createLabelRow('Banana');
+
+    expect(sortByLabel(lower, upper, 'metric')).toBeLessThan(0);
+  });
+
+  test('should sort naturally for numeric-containing labels', () => {
+    const two = createLabelRow('item 2');
+    const ten = createLabelRow('item 10');
+
+    expect(sortByLabel(two, ten, 'metric')).toBeLessThan(0);
+  });
+
+  test('should fall back to metric_name when label is missing', () => {
+    const a = {
+      values: { metric: { props: { row: { metric_name: 'aaa' } } } },
+    };
+    const b = {
+      values: { metric: { props: { row: { metric_name: 'bbb' } } } },
+    };
+
+    expect(sortByLabel(a, b, 'metric')).toBeLessThan(0);
+  });
+
+  test('should handle missing cells gracefully', () => {
+    const empty = { values: {} };
+    expect(sortByLabel(empty, empty, 'metric')).toBe(0);
   });
 });
