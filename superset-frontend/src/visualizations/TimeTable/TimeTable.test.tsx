@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { render, screen, within } from '@superset-ui/core/spec';
+import { render, screen, within, fireEvent } from '@superset-ui/core/spec';
 import TimeTable from './TimeTable';
 
 const mockData = {
@@ -196,4 +196,70 @@ test('should not render empty table due to missing column id property', () => {
   expect(screen.getAllByRole('columnheader')).toHaveLength(2);
   expect(dataRows).toHaveLength(1);
   expect(dataCells).toHaveLength(2);
+});
+
+// Group-by ("column") scenario used to verify header sorting behavior.
+const sortingData = {
+  '2001-01-01 00:00:00': { Cherry: 1000, Apple: 1, Banana: 50 },
+  '2002-01-01 00:00:00': { Cherry: 1000, Apple: 1, Banana: 50 },
+  '2003-01-01 00:00:00': { Cherry: 1, Apple: 5, Banana: 50 },
+};
+
+const sortingRows = [
+  { label: 'Cherry' },
+  { label: 'Apple' },
+  { label: 'Banana' },
+];
+
+const sortingColumnConfigs = [
+  {
+    key: 'latest',
+    label: 'Latest',
+    colType: 'time',
+    timeLag: 0,
+    comparisonType: '',
+    bounds: [null, null] as [null, null],
+  },
+];
+
+const sortingProps = {
+  className: '',
+  height: 400,
+  data: sortingData,
+  columnConfigs: sortingColumnConfigs,
+  rows: sortingRows,
+  rowType: 'column' as const,
+  url: '',
+};
+
+function getRowLabelOrder() {
+  return screen.getAllByTestId('table-row').map(row => {
+    const text = row.textContent || '';
+    return ['Apple', 'Banana', 'Cherry'].find(label => text.includes(label));
+  });
+}
+
+function clickSortHeader(label: string) {
+  const header = screen
+    .getAllByTestId('sort-header')
+    .find(h => within(h).queryByText(label));
+  fireEvent.click(header as HTMLElement);
+}
+
+test('should sort rows alphabetically when clicking the dimension column', () => {
+  render(<TimeTable {...sortingProps} />);
+
+  clickSortHeader('Metric');
+  expect(getRowLabelOrder()).toEqual(['Apple', 'Banana', 'Cherry']);
+
+  clickSortHeader('Metric');
+  expect(getRowLabelOrder()).toEqual(['Cherry', 'Banana', 'Apple']);
+});
+
+test('should sort rows numerically by the clicked time series column', () => {
+  render(<TimeTable {...sortingProps} />);
+
+  // Ascending by latest value: Cherry(1) < Apple(5) < Banana(50)
+  clickSortHeader('Latest');
+  expect(getRowLabelOrder()).toEqual(['Cherry', 'Apple', 'Banana']);
 });
