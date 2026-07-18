@@ -630,6 +630,46 @@ test('TableRenderer applies cellColorFormatters background and contrast color to
   });
 });
 
+test('TableRenderer renders row subtotal label as "Subvalue (aggregator)"', () => {
+  const multiRowData = [
+    { country: 'US', city: 'NYC', value: 10 },
+    { country: 'US', city: 'LA', value: 20 },
+    { country: 'UK', city: 'London', value: 30 },
+  ];
+
+  const props = buildDefaultProps({
+    data: multiRowData,
+    rows: ['country', 'city'],
+    cols: [],
+    tableOptions: { rowSubTotals: true },
+  });
+  renderWithTheme(<TableRenderer {...props} />);
+
+  // Row subtotals should be labeled "Subvalue (<aggregator>)" mirroring the
+  // grand-total "Total (<aggregator>)" label, not the bare "Subtotal".
+  expect(screen.getAllByText('Subvalue (Count)').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+});
+
+test('TableRenderer renders column subtotal label as "Subvalue (aggregator)"', () => {
+  const multiColData = [
+    { year: '2023', quarter: 'Q1', metric: 5 },
+    { year: '2023', quarter: 'Q2', metric: 10 },
+    { year: '2024', quarter: 'Q1', metric: 15 },
+  ];
+
+  const props = buildDefaultProps({
+    data: multiColData,
+    rows: [],
+    cols: ['year', 'quarter'],
+    tableOptions: { colSubTotals: true },
+  });
+  renderWithTheme(<TableRenderer {...props} />);
+
+  expect(screen.getAllByText('Subvalue (Count)').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+});
+
 test('TableRenderer renders correct number of thead and tbody sections', () => {
   const props = buildDefaultProps();
   renderWithTheme(<TableRenderer {...props} />);
