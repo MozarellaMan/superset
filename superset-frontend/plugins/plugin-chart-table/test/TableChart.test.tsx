@@ -436,6 +436,22 @@ describe('plugin-chart-table', () => {
       expect(timestampColumn).toBeDefined();
     });
 
+    test('marks UUID columns as not searchable (#14)', () => {
+      const transformedProps = transformProps(
+        testData.serverPaginationWithUuid,
+      );
+
+      const nameColumn = transformedProps.columns.find(
+        col => col.key === 'name',
+      );
+      const uuidColumn = transformedProps.columns.find(
+        col => col.key === 'event_id',
+      );
+
+      expect(nameColumn?.isSearchable).toBe(true);
+      expect(uuidColumn?.isSearchable).toBe(false);
+    });
+
     describe('TableChart', () => {
       test('render basic data', () => {
         render(
@@ -455,6 +471,36 @@ describe('plugin-chart-table', () => {
         expect(cells[3]).toHaveTextContent('foo');
         expect(cells[6]).toHaveTextContent('2467');
         expect(cells[8]).toHaveTextContent('N/A');
+      });
+
+      test('excludes UUID columns from the "Search by" dropdown (#14)', async () => {
+        render(
+          <ProviderWrapper>
+            <TableChart
+              {...transformProps(testData.serverPaginationWithUuid)}
+              sticky={false}
+            />
+          </ProviderWrapper>,
+        );
+
+        const combobox = document.querySelector(
+          '.search-select [role="combobox"]',
+        );
+        expect(combobox).not.toBeNull();
+        fireEvent.mouseDown(combobox as HTMLElement);
+
+        await waitFor(() => {
+          expect(
+            document.querySelectorAll('.ant-select-item-option-content').length,
+          ).toBeGreaterThan(0);
+        });
+
+        const optionLabels = Array.from(
+          document.querySelectorAll('.ant-select-item-option-content'),
+        ).map(option => option.textContent);
+
+        expect(optionLabels).toContain('name');
+        expect(optionLabels).not.toContain('event_id');
       });
 
       test('render advanced data', () => {

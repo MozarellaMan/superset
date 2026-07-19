@@ -703,6 +703,10 @@ export interface DataColumnMeta {
   isMetric?: boolean;
   isPercentMetric?: boolean;
   isNumeric?: boolean;
+  // Whether the column can be used with the server-pagination `ILIKE` search.
+  // UUID columns are reported as String but do not support `ILIKE`, so they are
+  // marked as not searchable.
+  isSearchable?: boolean;
   config?: TableColumnConfig;
   isChildColumn?: boolean;
   description?: string;

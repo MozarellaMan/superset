@@ -471,6 +471,47 @@ const nameAndBoolean: TableChartProps = {
   ],
 };
 
+/**
+ * Server pagination input containing a UUID column.
+ * UUID columns are reported by the backend as `GenericDataType.String` but
+ * cannot be used with the `ILIKE` search query, so they must not appear in the
+ * "Search by" dropdown (see issue #14).
+ */
+const serverPaginationWithUuid: TableChartProps = {
+  ...new ChartProps({
+    ...basicChartProps,
+    datasource: {
+      ...basicChartProps.datasource,
+      columns: [
+        { column_name: 'name', type: 'VARCHAR', is_dttm: false },
+        { column_name: 'event_id', type: 'UUID', is_dttm: false },
+      ],
+    },
+    formData: {
+      ...basicFormData,
+      include_search: true,
+      server_pagination: true,
+    },
+  }),
+  queriesData: [
+    {
+      ...basicQueryResult,
+      colnames: ['name', 'event_id'],
+      coltypes: [GenericDataType.String, GenericDataType.String],
+      data: [
+        { name: 'Michael', event_id: 'eae8b2f8-8a36-4a89-9fe7-ecd711468bc1' },
+        { name: 'Joe', event_id: 'b1f2c3d4-5678-49ab-8cde-0123456789ab' },
+      ],
+    },
+    {
+      ...basicQueryResult,
+      colnames: ['rowcount'],
+      coltypes: [GenericDataType.Numeric],
+      data: [{ rowcount: 2 }],
+    },
+  ],
+};
+
 export default {
   basic,
   advanced,
@@ -482,4 +523,5 @@ export default {
   raw,
   bigint,
   nameAndBoolean,
+  serverPaginationWithUuid,
 };
