@@ -65,6 +65,13 @@ function isNumeric(key: string, data: DataRecord[] = []) {
   );
 }
 
+// UUID columns are exposed as `GenericDataType.String` but the database rejects
+// `ILIKE` filters on them, which breaks server-pagination search. Detect them
+// from the datasource column's native type (e.g. `UUID`, `Nullable(UUID)`).
+function isUuidColumnType(columnType?: string | null) {
+  return !!columnType && /uuid/i.test(columnType);
+}
+
 const processDataRecords = memoizeOne(function processDataRecords(
   data: DataRecord[] | undefined,
   columns: DataColumnMeta[],
@@ -256,6 +263,12 @@ const processColumns = memoizeOne(function processColumns(
           : verboseMap?.[key] || key;
       const isTime = dataType === GenericDataType.Temporal;
       const isNumber = dataType === GenericDataType.Numeric;
+      // UUID columns are reported as String but cannot be searched with `ILIKE`
+      // in server pagination, so exclude them from the "Search by" dropdown.
+      const nativeColumnType = columnsByName.get(key)?.type;
+      const isSearchable =
+        dataType === GenericDataType.String &&
+        !isUuidColumnType(nativeColumnType);
       const savedFormat = columnFormats?.[key];
       const savedCurrency = currencyFormats?.[key];
       const numberFormat = config.d3NumberFormat || savedFormat;
@@ -326,6 +339,7 @@ const processColumns = memoizeOne(function processColumns(
         label,
         dataType,
         isNumeric: dataType === GenericDataType.Numeric,
+        isSearchable,
         isMetric,
         isPercentMetric,
         formatter,

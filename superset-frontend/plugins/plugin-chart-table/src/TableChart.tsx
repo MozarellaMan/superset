@@ -966,6 +966,7 @@ export default function TableChart<D extends DataRecord = DataRecord>(
     ): ColumnWithLooseAccessor<D> & {
       columnKey: string;
       columnLabel: string;
+      isSearchable?: boolean;
     } => {
       const {
         key,
@@ -973,6 +974,7 @@ export default function TableChart<D extends DataRecord = DataRecord>(
         dataType,
         isMetric,
         isPercentMetric,
+        isSearchable,
         config = {},
         description,
       } = column;
@@ -1055,6 +1057,7 @@ export default function TableChart<D extends DataRecord = DataRecord>(
         // so we ask TS not to check.
         columnKey: key,
         columnLabel: label,
+        isSearchable,
         accessor: ((datum: D) => datum[key]) as never,
         Cell: ({ value, row }: { value: DataRecordValue; row: Row<D> }) => {
           const [isHtml, text] = formatColumnValue(column, value, row.original);
@@ -1473,9 +1476,12 @@ export default function TableChart<D extends DataRecord = DataRecord>(
           columnKey: string;
           columnLabel: string;
           sortType?: string;
+          isSearchable?: boolean;
         }[]
     )
-      .filter(col => col?.sortType === 'alphanumeric')
+      .filter(
+        col => col?.sortType === 'alphanumeric' && col?.isSearchable !== false,
+      )
       .map(column => ({
         value: column.columnKey,
         label: column.columnLabel,
