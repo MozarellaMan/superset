@@ -642,3 +642,45 @@ test('TableRenderer renders correct number of thead and tbody sections', () => {
   expect(theadEl).toBeInTheDocument();
   expect(tbodyEl).toBeInTheDocument();
 });
+
+const MULTI_LEVEL_DATA = [
+  { country: 'US', city: 'NYC', shape: 'circle', value: 10 },
+  { country: 'US', city: 'LA', shape: 'square', value: 20 },
+  { country: 'UK', city: 'London', shape: 'circle', value: 30 },
+];
+
+test('TableRenderer labels row subtotals as "Subvalue (<aggregator>)"', () => {
+  const props = buildDefaultProps({
+    data: MULTI_LEVEL_DATA,
+    rows: ['country', 'city'],
+    cols: ['shape'],
+    aggregatorName: 'Count',
+    tableOptions: { rowSubTotals: true },
+  });
+  renderWithTheme(<TableRenderer {...props} />);
+
+  const subtotalLabels = Array.from(
+    document.querySelectorAll('.pvtSubtotalLabel'),
+  ).map(el => el.textContent);
+  expect(subtotalLabels.length).toBeGreaterThan(0);
+  subtotalLabels.forEach(label => expect(label).toBe('Subvalue (Count)'));
+  expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+});
+
+test('TableRenderer labels column subtotals as "Subvalue (<aggregator>)"', () => {
+  const props = buildDefaultProps({
+    data: MULTI_LEVEL_DATA,
+    rows: ['shape'],
+    cols: ['country', 'city'],
+    aggregatorName: 'Count',
+    tableOptions: { colSubTotals: true },
+  });
+  renderWithTheme(<TableRenderer {...props} />);
+
+  const subtotalLabels = Array.from(
+    document.querySelectorAll('.pvtSubtotalLabel'),
+  ).map(el => el.textContent);
+  expect(subtotalLabels.length).toBeGreaterThan(0);
+  subtotalLabels.forEach(label => expect(label).toBe('Subvalue (Count)'));
+  expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+});
