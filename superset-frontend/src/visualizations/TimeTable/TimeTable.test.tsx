@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { render, screen, within } from '@superset-ui/core/spec';
+import { render, screen, within, userEvent } from '@superset-ui/core/spec';
 import TimeTable from './TimeTable';
 
 const mockData = {
@@ -183,6 +183,72 @@ test('should handle column type sparkline correctly', () => {
   visibleTimeSeriesColumns.forEach(el => {
     expect(el).toBeInTheDocument();
   });
+});
+
+// Data set with three dimension rows and a single numeric time-series column,
+// used to verify that clicking a column header sorts by that column.
+const sortableData = {
+  '2021-01-01 00:00:00': { Alpha: 5, Bravo: 5, Charlie: 5 },
+  '2021-02-01 00:00:00': { Alpha: 30, Bravo: 10, Charlie: 20 },
+};
+
+const sortableColumnConfigs = [
+  {
+    key: 'value',
+    label: 'Value',
+    colType: 'time',
+    comparisonType: '',
+    d3format: '',
+    timeLag: 0,
+    bounds: [null, null] as [null, null],
+  },
+];
+
+const sortableRows = [
+  { label: 'Charlie', column_name: 'charlie' },
+  { label: 'Alpha', column_name: 'alpha' },
+  { label: 'Bravo', column_name: 'bravo' },
+];
+
+const sortableProps = {
+  ...defaultProps,
+  data: sortableData,
+  columnConfigs: sortableColumnConfigs,
+  rows: sortableRows,
+  rowType: 'column' as const,
+};
+
+const getDimensionOrder = () =>
+  screen
+    .getAllByTestId('table-row')
+    .map(row => within(row).getAllByTestId('table-row-cell')[0].textContent);
+
+const clickHeader = async (name: string) => {
+  const header = screen
+    .getAllByRole('columnheader')
+    .find(
+      el =>
+        el.textContent?.includes(name) && !el.closest('.ant-table-measure-row'),
+    );
+  expect(header).toBeDefined();
+  await userEvent.click(header as HTMLElement);
+};
+
+test('should sort the dimension column alphabetically when its header is clicked', async () => {
+  render(<TimeTable {...sortableProps} />);
+
+  await clickHeader('Metric');
+
+  expect(getDimensionOrder()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+});
+
+test('should sort a time-series column numerically when its header is clicked', async () => {
+  render(<TimeTable {...sortableProps} />);
+
+  await clickHeader('Value');
+
+  // Ascending numeric order: Bravo (10), Charlie (20), Alpha (30)
+  expect(getDimensionOrder()).toEqual(['Bravo', 'Charlie', 'Alpha']);
 });
 
 test('should not render empty table due to missing column id property', () => {
