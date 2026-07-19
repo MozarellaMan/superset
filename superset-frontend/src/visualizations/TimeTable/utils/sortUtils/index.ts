@@ -17,4 +17,4 @@
  * under the License.
  */
 
-export { sortNumberWithMixedTypes } from './sortUtils';
+export { sortNumberWithMixedTypes, sortByLabel } from './sortUtils';

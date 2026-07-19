@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import type { ColumnConfig, Entry } from '../../types';
+import type { ColumnConfig, Entry, Row } from '../../types';
 import { calculateCellValue } from '../valueCalculations/valueCalculations';
 /**
  * Simple numeric value comparison that handles null, undefined, and mixed types
@@ -104,4 +104,37 @@ export function sortNumberWithMixedTypes(
   );
 
   return compareValues(valueA, valueB, 'asSmallest');
+}
+
+/**
+ * Resolves the human-readable label for a dimension/metric row from the
+ * LeftCell element stored in the first column's cell value.
+ */
+function getRowLabel(cell: { props?: { row?: Row } } | undefined): string {
+  const row = cell?.props?.row;
+  if (!row) return '';
+  return row.label ?? row.metric_name ?? row.column_name ?? '';
+}
+
+/**
+ * Sorts the dimension/metric column alphabetically for react-table.
+ *
+ * The first column renders a `LeftCell` element rather than a numeric value,
+ * so it needs a dedicated string comparator instead of the numeric one used
+ * for time series columns. Uses locale-aware, case-insensitive natural
+ * ordering. react-table handles the asc/desc direction flip internally.
+ *
+ * @param rowA - First row to compare
+ * @param rowB - Second row to compare
+ * @param columnId - Column identifier for sorting
+ * @returns Locale comparison result for react-table
+ */
+export function sortByLabel(rowA: any, rowB: any, columnId: string) {
+  const labelA = getRowLabel(rowA.values?.[columnId]);
+  const labelB = getRowLabel(rowB.values?.[columnId]);
+
+  return labelA.localeCompare(labelB, undefined, {
+    numeric: true,
+    sensitivity: 'base',
+  });
 }

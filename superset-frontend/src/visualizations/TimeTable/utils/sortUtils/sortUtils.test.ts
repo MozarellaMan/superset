@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { sortNumberWithMixedTypes } from './sortUtils';
+import { sortNumberWithMixedTypes, sortByLabel } from './sortUtils';
 import type { ColumnConfig } from '../../types';
 
 // eslint-disable-next-line no-restricted-globals -- TODO: Migrate from describe blocks
@@ -136,5 +136,64 @@ describe('sortNumberWithMixedTypes', () => {
     const result = sortNumberWithMixedTypes(smaller, larger, 'testColumn');
 
     expect(result).toBeLessThan(0);
+  });
+});
+
+// eslint-disable-next-line no-restricted-globals -- TODO: Migrate from describe blocks
+describe('sortByLabel', () => {
+  const createLabelRow = (label: string) => ({
+    values: {
+      metric: {
+        props: {
+          row: { label },
+        },
+      },
+    },
+  });
+
+  test('should sort labels alphabetically (ascending)', () => {
+    const rowA = createLabelRow('Alpha');
+    const rowB = createLabelRow('Bravo');
+
+    expect(sortByLabel(rowA, rowB, 'metric')).toBeLessThan(0);
+  });
+
+  test('should be case-insensitive', () => {
+    const rowA = createLabelRow('alpha');
+    const rowB = createLabelRow('BRAVO');
+
+    expect(sortByLabel(rowA, rowB, 'metric')).toBeLessThan(0);
+  });
+
+  test('should order numeric labels naturally', () => {
+    const rowA = createLabelRow('item2');
+    const rowB = createLabelRow('item10');
+
+    expect(sortByLabel(rowA, rowB, 'metric')).toBeLessThan(0);
+  });
+
+  test('should treat equal labels as equal', () => {
+    const rowA = createLabelRow('same');
+    const rowB = createLabelRow('same');
+
+    expect(sortByLabel(rowA, rowB, 'metric')).toBe(0);
+  });
+
+  test('should fall back to metric_name and column_name', () => {
+    const rowA = {
+      values: { metric: { props: { row: { metric_name: 'Apples' } } } },
+    };
+    const rowB = {
+      values: { metric: { props: { row: { column_name: 'Bananas' } } } },
+    };
+
+    expect(sortByLabel(rowA, rowB, 'metric')).toBeLessThan(0);
+  });
+
+  test('should handle missing cell props gracefully', () => {
+    const rowA = { values: {} };
+    const rowB = { values: {} };
+
+    expect(sortByLabel(rowA, rowB, 'metric')).toBe(0);
   });
 });
